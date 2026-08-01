@@ -832,11 +832,11 @@ def convert_directory(input_dir, output_dir, output_format='mp3', replace_mode=F
         output_format: 输出格式
         replace_mode: 转换成功后是否删除源文件
     Returns:
-        tuple: (success_count, fail_count) - 成功和失败的文件数量
+        tuple: (success_count, fail_count, skip_count)
     """
     if not os.path.exists(input_dir):
         logging.error(f"输入目录不存在: {input_dir}")
-        return 0, 0
+        return 0, 0, 0
 
     input_dir = os.path.abspath(input_dir)
     if output_dir is not None:
@@ -854,11 +854,18 @@ def convert_directory(input_dir, output_dir, output_format='mp3', replace_mode=F
 
     success_count = 0
     fail_count = 0
+    skip_count = 0
 
     for root, _, files in os.walk(input_dir):
         for file in files:
             ext = os.path.splitext(file)[1].lower()
             if ext not in supported_exts:
+                continue
+
+            # 跳过已是目标格式的文件
+            if ext.lstrip('.') == output_format.lower():
+                logging.info(f"已是目标格式，跳过: {file}")
+                skip_count += 1
                 continue
 
             input_file = os.path.join(root, file)
@@ -882,8 +889,8 @@ def convert_directory(input_dir, output_dir, output_format='mp3', replace_mode=F
                 logging.error(f"处理文件失败 {file}: {e}")
                 fail_count += 1
 
-    logging.info(f"转换完成: 成功 {success_count} 个, 失败 {fail_count} 个")
-    return success_count, fail_count
+    logging.info(f"转换完成: 成功 {success_count} 个, 跳过 {skip_count} 个, 失败 {fail_count} 个")
+    return success_count, fail_count, skip_count
 
 
 def cmd_convert(args):
@@ -905,7 +912,12 @@ def cmd_convert(args):
 
     # 判断是文件还是目录
     if os.path.isfile(args.input):
-        # 单文件转换
+        # 单文件：检查是否已是目标格式
+        input_ext = os.path.splitext(args.input)[1].lower().lstrip('.')
+        if input_ext == args.format.lower():
+            print(f"\n⏭️  文件已是目标格式 ({args.format.upper()})，无需转换: {args.input}")
+            sys.exit(0)
+
         result = convert_single_file(args.input, args.format, args.output, replace_mode=replace_mode)
         if result:
             print(f"\n✅ 转换成功: {result}")
@@ -915,10 +927,11 @@ def cmd_convert(args):
             sys.exit(1)
     elif os.path.isdir(args.input):
         # 批量转换：args.output 为 None 时，由 convert_directory 内部处理为各文件原位置
-        success, fail = convert_directory(args.input, args.output, args.format, replace_mode=replace_mode)
+        success, fail, skip = convert_directory(args.input, args.output, args.format, replace_mode=replace_mode)
         print(f"\n{'='*50}")
         print(f"转换完成统计:")
         print(f"  成功: {success} 个文件")
+        print(f"  跳过: {skip} 个文件（已是目标格式）")
         print(f"  失败: {fail} 个文件")
         print(f"{'='*50}")
         sys.exit(0 if fail == 0 else 1)
@@ -1324,39 +1337,54 @@ def main():
     )
 
     parser = argparse.ArgumentParser(
-        description="QQ 音乐下载辅助工具 - 集成解密、格式转换、歌词清理等功能",
+        description="QQ 音乐下载辅助工具 - 集成解密、格式转换、歌词清理、空目录清理、重复歌曲清理等功能",
         formatter_class=argparse.RawDescriptionHelpFormatter,
+        add_help=True,
         epilog="""
 可用命令:
-  decrypt     解密 QQ 音乐加密文件 (.mflac/.mgg)
-  list        列出歌曲文件（支持目录和扩展名筛选）
-  convert     音频格式转换 (需要 ffmpeg)
-  clean-lrc   批量删除空歌词文件
-  dedup       批量删除重复歌曲（基于内容哈希）
+  decrypt       解密 QQ 音乐加密文件 (.mflac/.mgg)
+  list          列出歌曲文件（支持目录和扩展名筛选）
+  convert       音频格式转换（需要 ffmpeg）
+  clean-lrc     批量删除空歌词文件
+  clean-dirs    批量删除空文件夹
+  dedup         批量删除重复歌曲（基于内容哈希）
 
 示例用法:
-  # 列出歌曲
-  python main.py list                                       # 列出默认下载目录的歌曲
-  python main.py list ./my_music                           # 列出指定目录的歌曲
-  python main.py list -e mp3,flac                          # 只列出 MP3 和 FLAC 文件
-  python main.py list ./music -e mgg,mflac                 # 列出指定目录的加密文件
-  
-  # 解密相关
-  python main.py decrypt -i ./encrypted                      # 解密到源文件所在目录（保持目录结构）
-  python main.py decrypt -i ./encrypted --replace             # 解密并删除原始加密文件
-  python main.py decrypt -i ./encrypted -o ./decrypted        # 解密到指定目录
-  python main.py decrypt -i ./encrypted -o ./mp3 -f mp3       # 解密并转换为 MP3
-  python main.py decrypt -i ./encrypted -o ./flac -f flac     # 解密并转换为 FLAC
-  python main.py decrypt -i ./encrypted -o ./mp3 -f mp3 --replace  # 转换后删除源文件
-  
-  # 格式转换
-  python main.py convert -i song.flac -f mp3                   # 转换单个文件
-  python main.py convert -i ./flac -o ./mp3 -f mp3            # 批量转换目录
-  
-  # 清理空歌词
-  python main.py clean-lrc ./lyrics                           # 扫描并删除空歌词
-  python main.py clean-lrc ./lyrics -y                        # 自动确认删除
-        """
+
+  列出歌曲
+    python main.py list                                       # 列出默认下载目录的歌曲
+    python main.py list ./my_music                            # 列出指定目录的歌曲
+    python main.py list -e mp3,flac                           # 只列出 MP3 和 FLAC 文件
+
+  解密相关
+    python main.py decrypt -i ./encrypted                     # 解密到源文件所在目录
+    python main.py decrypt -i ./encrypted --replace           # 解密并删除原始加密文件
+    python main.py decrypt -i ./encrypted -o ./decrypted      # 解密到指定目录
+    python main.py decrypt -i ./encrypted -o ./mp3 -f mp3     # 解密并转换为 MP3
+
+  格式转换
+    python main.py convert -i song.flac -f mp3                # 转换单个文件
+    python main.py convert -i ./flac -f mp3                   # 批量转换（输出到原位置）
+    python main.py convert -i ./flac -o ./mp3 -f mp3          # 批量转换到指定目录
+    python main.py convert -i song.flac -f mp3 --replace      # 转换后删除源文件
+
+  清理空歌词
+    python main.py clean-lrc ./lyrics                         # 扫描并删除空歌词
+    python main.py clean-lrc ./lyrics -y                      # 自动确认
+
+  清理空文件夹
+    python main.py clean-dirs ./music                         # 扫描并删除空文件夹
+    python main.py clean-dirs ./music --dry-run               # 预览模式
+
+  删除重复歌曲
+    python main.py dedup ./music                              # 手动选择删除
+    python main.py dedup ./music -y                           # 自动删除同目录长文件名
+    python main.py dedup ./music --dry-run                    # 预览模式
+
+  通用选项
+    python main.py -h                                         # 显示帮助信息
+    python main.py <command> -h                               # 显示子命令帮助
+"""
     )
 
     subparsers = parser.add_subparsers(dest='command', help='可用命令')
