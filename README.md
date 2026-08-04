@@ -44,14 +44,14 @@ ffmpeg -version
 ### 基本命令格式
 
 ```bash
-python main.py <command> [options]
+python cli_main.py <command> [options]
 ```
 
 ### 通用选项
 
 ```bash
-python main.py -h              # 显示主帮助信息
-python main.py <command> -h    # 显示子命令帮助信息
+python cli_main.py -h              # 显示主帮助信息
+python cli_main.py <command> -h    # 显示子命令帮助信息
 ```
 
 ---
@@ -64,14 +64,14 @@ python main.py <command> -h    # 显示子命令帮助信息
 
 ```bash
 # 列出默认下载目录的歌曲
-python main.py list
+python cli_main.py list
 
 # 列出指定目录的歌曲
-python main.py list ./my_music
+python cli_main.py list ./my_music
 
 # 只列出特定格式的文件
-python main.py list -e mp3,flac
-python main.py list ./music -e mgg,mflac
+python cli_main.py list -e mp3,flac
+python cli_main.py list ./music -e mgg,mflac
 ```
 
 **参数说明：**
@@ -89,19 +89,19 @@ python main.py list ./music -e mgg,mflac
 
 ```bash
 # 解密到源文件所在目录（保持目录结构）
-python main.py decrypt -i ./encrypted
+python cli_main.py decrypt -i ./encrypted
 
 # 解密并删除原始加密文件（替换模式）
-python main.py decrypt -i ./encrypted --replace
+python cli_main.py decrypt -i ./encrypted --replace
 
 # 解密到指定目录
-python main.py decrypt -i ./encrypted -o ./decrypted
+python cli_main.py decrypt -i ./encrypted -o ./decrypted
 
 # 解密并转换为 MP3 格式
-python main.py decrypt -i ./encrypted -o ./mp3 -f mp3
+python cli_main.py decrypt -i ./encrypted -o ./mp3 -f mp3
 
 # 解密转换后删除源文件
-python main.py decrypt -i ./encrypted -o ./mp3 -f mp3 --replace
+python cli_main.py decrypt -i ./encrypted -o ./mp3 -f mp3 --replace
 ```
 
 **参数说明：**
@@ -121,17 +121,17 @@ python main.py decrypt -i ./encrypted -o ./mp3 -f mp3 --replace
 
 ```bash
 # 转换单个文件（输出到源文件所在目录）
-python main.py convert -i song.flac -f mp3
+python cli_main.py convert -i song.flac -f mp3
 
 # 批量转换目录（输出到源文件各自所在目录，保持目录结构）
-python main.py convert -i ./flac_files -f mp3
+python cli_main.py convert -i ./flac_files -f mp3
 
 # 批量转换到指定目录（保持目录结构）
-python main.py convert -i ./flac_files -o ./mp3_files -f mp3
+python cli_main.py convert -i ./flac_files -o ./mp3_files -f mp3
 
 # 转换后删除源文件（替换模式）
-python main.py convert -i song.flac -f mp3 --replace
-python main.py convert -i ./flac_files -f mp3 --replace
+python cli_main.py convert -i song.flac -f mp3 --replace
+python cli_main.py convert -i ./flac_files -f mp3 --replace
 ```
 
 **参数说明：**
@@ -151,10 +151,10 @@ python main.py convert -i ./flac_files -f mp3 --replace
 
 ```bash
 # 扫描并删除空歌词（会提示确认）
-python main.py clean-lrc ./lyrics
+python cli_main.py clean-lrc ./lyrics
 
 # 自动确认删除（无提示）
-python main.py clean-lrc ./lyrics -y
+python cli_main.py clean-lrc ./lyrics -y
 ```
 
 **参数说明：**
@@ -172,13 +172,13 @@ python main.py clean-lrc ./lyrics -y
 
 ```bash
 # 扫描并删除空文件夹（会提示确认）
-python main.py clean-dirs ./music
+python cli_main.py clean-dirs ./music
 
 # 预览模式（只列出不删除）
-python main.py clean-dirs ./music --dry-run
+python cli_main.py clean-dirs ./music --dry-run
 
 # 自动确认删除（无提示）
-python main.py clean-dirs ./music -y
+python cli_main.py clean-dirs ./music -y
 ```
 
 **参数说明：**
@@ -203,16 +203,16 @@ python main.py clean-dirs ./music -y
 
 ```bash
 # 预览模式（只列出重复文件，不删除）
-python main.py dedup ./music --dry-run
+python cli_main.py dedup ./music --dry-run
 
 # 手动模式（每组重复将提示您选择删除）
-python main.py dedup ./music
+python cli_main.py dedup ./music
 
 # 自动模式（仅删除同目录下文件名较长的重复文件，跨目录跳过）
-python main.py dedup ./music -y
+python cli_main.py dedup ./music -y
 
 # 只检测 MP3 和 FLAC 格式
-python main.py dedup ./music -e mp3,flac -y
+python cli_main.py dedup ./music -e mp3,flac -y
 ```
 
 **参数说明：**
@@ -232,47 +232,47 @@ python main.py dedup ./music -e mp3,flac -y
 
 ```bash
 # 第一步：查看有哪些加密文件
-python main.py list -e mgg,mflac
+python cli_main.py list -e mgg,mflac
 
 # 第二步：解密并转换为 MP3
-python main.py decrypt -i "C:\Users\YourName\Music\VipSongsDownload" -o ./mp3_songs -f mp3
+python cli_main.py decrypt -i "C:\Users\YourName\Music\VipSongsDownload" -o ./mp3_songs -f mp3
 ```
 
 ### 场景 2：整理音乐库（原地转换与清理）
 
 ```bash
 # 解密所有加密文件到源目录（替换模式）
-python main.py decrypt -i ./music_collection --replace
+python cli_main.py decrypt -i ./music_collection --replace
 
 # 将所有 FLAC 转换为 MP3（输出到原位置，替换模式，自动跳过已是 MP3 的文件）
-python main.py convert -i ./music_collection -f mp3 --replace
+python cli_main.py convert -i ./music_collection -f mp3 --replace
 
 # 清理无用的歌词文件和空文件夹
-python main.py clean-lrc ./music_collection -y
-python main.py clean-dirs ./music_collection -y
+python cli_main.py clean-lrc ./music_collection -y
+python cli_main.py clean-dirs ./music_collection -y
 
 # 清理重复歌曲（手动选择）
-python main.py dedup ./music_collection
+python cli_main.py dedup ./music_collection
 ```
 
 ### 场景 3：单文件快速转换
 
 ```bash
 # 转换单个 OGG 文件为 MP3（输出到源文件所在目录）
-python main.py convert -i song.ogg -f mp3
+python cli_main.py convert -i song.ogg -f mp3
 ```
 
 ### 场景 4：安全清理重复文件
 
 ```bash
 # 第一步：预览重复文件
-python main.py dedup ./music --dry-run
+python cli_main.py dedup ./music --dry-run
 
 # 第二步：手动选择删除（交互式）
-python main.py dedup ./music
+python cli_main.py dedup ./music
 
 # 或使用自动模式（仅处理同目录重复，跨目录跳过并说明）
-python main.py dedup ./music -y
+python cli_ main.py dedup ./music -y
 ```
 
 ---
