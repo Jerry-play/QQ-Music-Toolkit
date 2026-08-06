@@ -4,6 +4,24 @@ QQ 音乐下载辅助工具 —— 集成加密文件解密、音频格式转换
 
 ---
 
+## 前置说明
+
+本项目在release中提供了python的exe打包版本，可选择直接下载该版本后直接使用
+```
+toolkit_cli.exe
+```
+替换下文中所有
+```
+python cli_main.py
+```
+但是建议
+```bash
+git clone https://github.com/Jerry-play/QQ-Music-Toolkit.git
+```
+克隆仓库源代码到本地后使用
+
+---
+
 ## 功能特性
 
 | 功能 | 命令 | 说明 |
