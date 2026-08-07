@@ -142,12 +142,11 @@ def cmd_dedup(args: argparse.Namespace) -> None:
         )
 
     print(f"\n即将扫描目录: {args.directory}")
+
     if args.dry_run:
-        print("[预览模式] 只列出重复文件，不删除")
-    elif args.yes:
-        print("[自动模式] 仅删除同目录下文件名较长的重复文件")
+        print("[预览模式] 只列出重复文件及其元数据，不删除")
     else:
-        print("[手动模式] 每组重复将提示您选择删除")
+        print("[保留模式] 每组重复将展示文件信息，由您选择保留哪个文件")
 
     if not args.dry_run:
         confirm = input("确认继续? (y/n): ").strip().lower()
@@ -157,7 +156,7 @@ def cmd_dedup(args: argparse.Namespace) -> None:
 
     delete_duplicate_songs(
         args.directory, extensions,
-        dry_run=args.dry_run, auto_delete=args.yes,
+        dry_run=args.dry_run,
     )
 
 
@@ -175,15 +174,15 @@ def build_parser() -> argparse.ArgumentParser:
   convert       音频格式转换（需要 ffmpeg）
   clean-lrc     批量删除空歌词文件
   clean-dirs    批量删除空文件夹
-  dedup         批量删除重复歌曲（基于内容哈希）
+  dedup         批量删除重复歌曲（基于文件名匹配）
 
 示例用法:
-  python cli_main.py list
-  python cli_main.py decrypt -i ./encrypted --replace
-  python cli_main.py convert -i ./flac -f mp3 -o ./mp3
-  python cli_main.py clean-lrc ./lyrics -y
-  python cli_main.py clean-dirs ./music --dry-run
-  python cli_main.py dedup ./music -y
+  qq-music-toolkit-v1.0.0.exe list
+  qq-music-toolkit-v1.0.0.exe decrypt -i ./encrypted --replace
+  qq-music-toolkit-v1.0.0.exe convert -i ./flac -f mp3 -o ./mp3
+  qq-music-toolkit-v1.0.0.exe clean-lrc ./lyrics -y
+  qq-music-toolkit-v1.0.0.exe clean-dirs ./music --dry-run
+  qq-music-toolkit-v1.0.0.exe dedup ./music -y
 """,
     )
     subparsers = parser.add_subparsers(dest="command", help="可用命令")
@@ -222,7 +221,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_dedup = subparsers.add_parser("dedup", help="批量删除重复歌曲")
     p_dedup.add_argument("directory", nargs="?", default=None, help="扫描目录")
     p_dedup.add_argument("-e", "--extensions", default=None, help="扩展名筛选")
-    p_dedup.add_argument("-y", "--yes", action="store_true", help="自动模式")
     p_dedup.add_argument("--dry-run", action="store_true", help="预览模式")
 
     return parser

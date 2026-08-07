@@ -23,7 +23,7 @@ DEFAULT_AUDIO_EXTENSIONS: Set[str] = {
 
 # 格式转换支持的输入格式
 CONVERT_INPUT_EXTENSIONS: Set[str] = {
-    ".flac", ".ogg", ".mp3", ".wav", ".m4a", ".mflac", ".mgg",
+    ".flac", ".ogg", ".mp3", ".wav", ".m4a",
 }
 
 # 格式转换支持的输出格式

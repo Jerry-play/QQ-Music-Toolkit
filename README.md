@@ -4,69 +4,18 @@ QQ 音乐下载辅助工具 —— 集成加密文件解密、音频格式转换
 
 ---
 
-## 前置说明
-
-本项目在release中提供了python的exe打包版本，可选择直接下载该版本后直接使用
-```
-toolkit_cli.exe
-```
-替换下文中所有
-```
-python cli_main.py
-```
-但是建议
-```bash
-git clone https://github.com/Jerry-play/QQ-Music-Toolkit.git
-```
-克隆仓库源代码到本地后使用
-
----
-
 ## 功能特性
 
-| 功能 | 命令 | 说明 |
-|------|------|------|
-| 歌曲列表 | `list` | 扫描并列出指定目录下的音频文件 |
+| 功能 | 命令 | 说明                                            |
+|------|------|-------------------------------------------------|
+| 歌曲列表 | `list` | 扫描并列出指定目录下的音频文件                  |
 | 文件解密 | `decrypt` | 解密 QQ 音乐下载的加密文件（`.mflac` / `.mgg`） |
-| 格式转换 | `convert` | 基于 ffmpeg 的音频格式转换，智能匹配编码参数 |
-| 空歌词清理 | `clean-lrc` | 批量删除内容为"纯音乐提示"的空 `.lrc` 文件 |
-| 空文件夹清理 | `clean-dirs` | 递归删除目录下所有空文件夹 |
-| 重复歌曲清理 | `dedup` | 基于 MD5 哈希检测并删除内容完全相同的重复文件 |
+| 格式转换 | `convert` | 基于 ffmpeg 的音频格式转换，智能匹配编码参数    |
+| 空歌词清理 | `clean-lrc` | 批量删除内容为"纯音乐提示"的空 `.lrc` 文件      |
+| 空文件夹清理 | `clean-dirs` | 递归删除目录下所有空文件夹                      |
+| 重复歌曲清理 | `dedup` | 基于文件名与元数据检测并删除相同的歌曲          |
 
 ---
-
-## 项目结构
-
-```
-project/
-├── cli_main.py              # CLI 入口（参数解析与命令分发）
-├── hook_qq_music.js         # Frida Hook 脚本（解密核心）
-├── README.md
-└── func/
-    ├── __init__.py          # 包初始化与公共导出
-    ├── config.py            # 全局常量与默认配置
-    ├── utils.py             # 通用工具（ffmpeg 检测、文件哈希、目录辅助）
-    ├── scanner.py           # 文件扫描 / 歌曲列表
-    ├── metadata.py          # 元数据提取与写入（mutagen）
-    ├── decrypt.py           # 解密核心逻辑（Frida）
-    ├── convert.py           # 格式转换核心逻辑（ffmpeg）
-    └── clean.py             # 统一清理（空歌词 + 空目录 + 重复歌曲）
-```
-
----
-
-## 环境依赖
-
-### Python 依赖
-
-```bash
-pip install frida frida-tools mutagen
-```
-
-| 依赖 | 用途 | 是否必须 |
-|------|------|----------|
-| `frida` | 调用 QQ 音乐进程内的解密函数 | 解密功能必须 |
-| `mutagen` | 音频元数据（标签）读写 | 推荐安装 |
 
 ### 外部工具
 
@@ -84,13 +33,15 @@ pip install frida frida-tools mutagen
 ---
 
 ## 快速开始
+在本工具release页下载最新版工具exe文件后\
+使用cmd切换工作目录至工具所在目录即可使用
 
 ```bash
 # 查看帮助
-python cli_main.py -h
+qq-music-toolkit-v1.0.0.exe -h
 
 # 列出默认下载目录的歌曲
-python cli_main.py list
+qq-music-toolkit-v1.0.0.exe list
 ```
 
 ---
@@ -101,13 +52,13 @@ python cli_main.py list
 
 ```bash
 # 列出默认下载目录（~/Music/VipSongsDownload）的歌曲
-python cli_main.py list
+qq-music-toolkit-v1.0.0.exe list
 
 # 列出指定目录
-python cli_main.py list ./my_music
+qq-music-toolkit-v1.0.0.exe list ./my_music
 
 # 只列出 mp3 和 flac 文件
-python cli_main.py list ./my_music -e mp3,flac
+qq-music-toolkit-v1.0.0.exe list ./my_music -e mp3,flac
 ```
 
 | 参数 | 说明 |
@@ -123,19 +74,19 @@ python cli_main.py list ./my_music -e mp3,flac
 
 ```bash
 # 解密到源文件所在目录（保持目录结构）
-python cli_main.py decrypt -i ./encrypted
+qq-music-toolkit-v1.0.0.exe decrypt -i ./encrypted
 
 # 解密并删除原始加密文件（替换模式）
-python cli_main.py decrypt -i ./encrypted --replace
+qq-music-toolkit-v1.0.0.exe decrypt -i ./encrypted --replace
 
 # 解密到指定输出目录
-python cli_main.py decrypt -i ./encrypted -o ./decrypted
+qq-music-toolkit-v1.0.0.exe decrypt -i ./encrypted -o ./decrypted
 
 # 解密并转换为 MP3 格式
-python cli_main.py decrypt -i ./encrypted -o ./mp3 -f mp3
+qq-music-toolkit-v1.0.0.exe decrypt -i ./encrypted -o ./mp3 -f mp3
 
 # 解密 + 转换 + 替换
-python cli_main.py decrypt -i ./encrypted -o ./mp3 -f mp3 --replace
+qq-music-toolkit-v1.0.0.exe decrypt -i ./encrypted -o ./mp3 -f mp3 --replace
 ```
 
 | 参数 | 说明 |
@@ -155,16 +106,16 @@ python cli_main.py decrypt -i ./encrypted -o ./mp3 -f mp3 --replace
 
 ```bash
 # 转换单个文件
-python cli_main.py convert -i song.flac -f mp3
+qq-music-toolkit-v1.0.0.exe convert -i song.flac -f mp3
 
 # 批量转换（输出到各源文件所在目录）
-python cli_main.py convert -i ./flac -f mp3
+qq-music-toolkit-v1.0.0.exe convert -i ./flac -f mp3
 
 # 批量转换到指定目录（保持目录结构）
-python cli_main.py convert -i ./flac -o ./mp3 -f mp3
+qq-music-toolkit-v1.0.0.exey convert -i ./flac -o ./mp3 -f mp3
 
 # 转换后删除源文件
-python cli_main.py convert -i song.flac -f mp3 --replace
+qq-music-toolkit-v1.0.0.exe convert -i song.flac -f mp3 --replace
 ```
 
 | 参数 | 说明 |
@@ -191,10 +142,10 @@ python cli_main.py convert -i song.flac -f mp3 --replace
 
 ```bash
 # 扫描并删除（需手动确认）
-python cli_main.py clean-lrc ./lyrics
+qq-music-toolkit-v1.0.0.exe clean-lrc ./lyrics
 
 # 自动确认，无需交互
-python cli_main.py clean-lrc ./lyrics -y
+qq-music-toolkit-v1.0.0.exe clean-lrc ./lyrics -y
 ```
 
 | 参数 | 说明 |
@@ -210,13 +161,13 @@ python cli_main.py clean-lrc ./lyrics -y
 
 ```bash
 # 扫描并删除（需手动确认）
-python cli_main.py clean-dirs ./music
+qq-music-toolkit-v1.0.0.exe clean-dirs ./music
 
 # 预览模式：只列出空文件夹，不实际删除
-python cli_main.py clean-dirs ./music --dry-run
+qq-music-toolkit-v1.0.0.exe clean-dirs ./music --dry-run
 
 # 自动确认
-python cli_main.py clean-dirs ./music -y
+qq-music-toolkit-v1.0.0.exe clean-dirs ./music -y
 ```
 
 | 参数 | 说明 |
@@ -229,34 +180,24 @@ python cli_main.py clean-dirs ./music -y
 
 ### 6. `dedup` — 删除重复歌曲
 
-基于文件内容 MD5 哈希检测重复文件，支持三种模式：
+基于文件名称及元数据查找同目录的重复文件，支持二种模式：
 
 ```bash
 # 手动模式：每组重复提示选择删除哪个
-python cli_main.py dedup ./music
-
-# 自动模式：同目录下保留文件名最短的，删除较长的
-python cli_main.py dedup ./music -y
+qq-music-toolkit-v1.0.0.exe dedup ./music
 
 # 预览模式：只列出重复文件
-python cli_main.py dedup ./music --dry-run
+qq-music-toolkit-v1.0.0.exe dedup ./music --dry-run
 
 # 指定扫描的文件类型
-python cli_main.py dedup ./music -e mp3,flac -y
+qq-music-toolkit-v1.0.0.exe dedup ./music -e mp3,flac
 ```
 
 | 参数 | 说明 |
 |------|------|
 | `directory` | 扫描目录 |
 | `-e, --extensions` | 扩展名筛选，逗号分隔 |
-| `-y, --yes` | 自动模式 |
 | `--dry-run` | 预览模式 |
-
-**自动模式规则**：
-- 仅处理同一目录内的重复文件
-- 保留文件名最短的文件，删除其余
-- 跨目录重复不自动处理（避免误删不同专辑中的同名歌曲）
-
 ---
 
 ## 注意事项
@@ -264,8 +205,6 @@ python cli_main.py dedup ./music -e mp3,flac -y
 1. **解密前请启动 QQ 音乐**：解密功能通过 Frida attach 到 `QQMusic.exe` 进程，需确保 QQ 音乐已运行。
 2. **ffmpeg 需提前安装**：格式转换和指定输出格式的解密功能依赖 ffmpeg。
 3. **替换模式请谨慎**：`--replace` 参数会在操作成功后删除源文件，建议先备份或使用 `--dry-run` 预览。
-4. **hook_qq_music.js**：解密功能依赖同目录下的 `hook_qq_music.js` 脚本文件，请勿删除。
-
 ---
 
 ## 常见问题
