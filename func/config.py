@@ -19,19 +19,23 @@ ENCRYPTED_EXTENSIONS: Set[str] = {".mflac", ".mgg"}
 # 扫描 / 列表默认关注的音频格式
 DEFAULT_AUDIO_EXTENSIONS: Set[str] = {
     ".mflac", ".mgg", ".ogg", ".flac", ".mp3", ".m4a", ".wav",
+    ".aac", ".opus", ".wma",
 }
 
 # 格式转换支持的输入格式
 CONVERT_INPUT_EXTENSIONS: Set[str] = {
-    ".flac", ".ogg", ".mp3", ".wav", ".m4a",
+    ".flac", ".ogg", ".mp3", ".wav", ".m4a", ".aac", ".opus", ".wma",
 }
 
 # 格式转换支持的输出格式
-SUPPORTED_OUTPUT_FORMATS: List[str] = ["mp3", "flac", "ogg", "wav", "m4a"]
+SUPPORTED_OUTPUT_FORMATS: List[str] = [
+    "mp3", "flac", "m4a", "wav", "aac", "opus", "ogg", "wma",
+]
 
 # 重复歌曲检测默认扩展名
 DEDUP_DEFAULT_EXTENSIONS: Set[str] = {
-    ".mp3", ".flac", ".ogg", ".wav", ".m4a", ".mflac", ".mgg",
+    ".mp3", ".flac", ".ogg", ".wav", ".m4a", ".aac", ".opus", ".wma",
+    ".mflac", ".mgg",
 }
 
 # ==================== 歌词相关 ====================

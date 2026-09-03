@@ -1,6 +1,6 @@
 # QQ Music Toolkit
 
-QQ 音乐下载辅助工具 —— 集成加密文件解密、音频格式转换、元数据保留、空歌词清理、空文件夹清理、重复歌曲检测与清理等功能的一站式 CLI 工具。
+QQ 音乐下载辅助工具 —— 提供 Windows 图形解密界面，同时保留加密文件解密、音频格式转换、元数据保留、空歌词清理、空文件夹清理、重复歌曲检测与清理等 CLI 功能。
 
 ---
 
@@ -29,6 +29,43 @@ QQ 音乐下载辅助工具 —— 集成加密文件解密、音频格式转换
 
 - **操作系统**：Windows（解密功能依赖 QQ 音乐桌面版进程）
 - **QQ 音乐**：需提前启动并登录（解密时通过 Frida attach 到 `QQMusic.exe`）
+
+---
+
+## Windows 图形界面
+
+Python 3.10 或更高版本可直接运行：
+
+```powershell
+python -m pip install -r requirements.txt
+python gui_main.py
+```
+
+1. 点击“选择文件…”，可一次选择一个或多个 `.mflac` / `.mgg` 文件。
+2. 点击“选择目录…”，选择解密后文件的保存位置。
+3. 选择输出格式；默认为 MP3，也可选择 FLAC、M4A/AAC、WAV、AAC、Opus、OGG Vorbis、WMA 或保持原始格式。
+4. 确保 QQ 音乐已启动并完全加载，然后点击“开始解密”。
+
+界面和核心逻辑直接使用 Python/Windows 的 Unicode 路径，不通过 Shell 拼接参数，可处理中文和空格路径。转换为 MP3 或其他格式需要预先安装 ffmpeg 并将其加入 `PATH`。取消文件或目录选择不会清空之前的选择。若目标文件已存在，或多个源文件会生成同名目标，后续文件会被跳过，不会覆盖已有文件。
+
+### 打包图形版 EXE
+
+安装 PyInstaller 后，在项目根目录执行：
+
+```powershell
+python -m pip install pyinstaller
+pyinstaller --noconfirm --clean --onefile --windowed --name QQMusicToolkit-GUI --add-data "hook_qq_music.js;." --collect-all frida gui_main.py
+```
+
+生成的文件位于 `dist\QQMusicToolkit-GUI.exe`。打包时注意：
+
+- 必须使用 Windows 环境，且 Python、Frida、QQ 音乐客户端的位数应匹配（通常都为 64 位）。
+- `hook_qq_music.js` 不是 Python 模块，必须通过 `--add-data` 打入 EXE，否则运行时会提示脚本加载失败。
+- `--windowed` 会隐藏控制台；调试打包问题时可暂时去掉该参数查看底层错误。
+- 如果打包日志提示找不到 `_frida`，可追加 `--hidden-import _frida`，并确认打包环境已安装 `requirements.txt` 中的 Frida 版本。
+- GUI 未引入第三方界面库；`tkinter` 来自 Python 标准库，但某些精简 Python 发行版可能未包含 Tcl/Tk。
+
+CLI 入口 `cli_main.py` 及原有命令保持不变。
 
 ---
 
@@ -93,7 +130,7 @@ qq-music-toolkit-v1.0.0.exe decrypt -i ./encrypted -o ./mp3 -f mp3 --replace
 |------|------|
 | `-i, --input` | 输入目录（包含 `.mflac`/`.mgg` 文件） |
 | `-o, --output` | 输出目录（不指定则输出到源文件所在目录） |
-| `-f, --format` | 输出格式：`mp3`, `flac`, `ogg`, `wav`, `m4a` |
+| `-f, --format` | 输出格式：`mp3`, `flac`, `m4a`, `wav`, `aac`, `opus`, `ogg`, `wma` |
 | `--replace` | 替换模式：解密成功后删除原始加密文件 |
 
 > ⚠️ 使用 `--replace` 前请确保已备份重要文件。未指定 `-o` 时启用替换模式会要求二次确认。
@@ -125,7 +162,7 @@ qq-music-toolkit-v1.0.0.exe convert -i song.flac -f mp3 --replace
 | `-f, --format` | 输出格式，默认 `mp3` |
 | `--replace` | 转换成功后删除源文件 |
 
-**支持的格式**：`mp3` / `flac` / `ogg` / `wav` / `m4a`
+**支持的格式**：`mp3` / `flac` / `m4a` / `wav` / `aac` / `opus` / `ogg` / `wma`
 
 **智能编码策略**：
 - 无损源 → MP3：使用 VBR 高质量模式（~190-210kbps）

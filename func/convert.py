@@ -49,6 +49,9 @@ def calculate_quality_params(
             "ogg": ["-codec:a", "libvorbis", "-q:a", "6"],
             "wav": ["-codec:a", "pcm_s16le"],
             "m4a": ["-codec:a", "aac", "-b:a", "256k"],
+            "aac": ["-codec:a", "aac", "-b:a", "256k"],
+            "opus": ["-codec:a", "libopus", "-b:a", "160k", "-vbr", "on"],
+            "wma": ["-codec:a", "wmav2", "-b:a", "192k"],
         }
         return defaults.get(output_format, ["-codec:a", "copy"])
 
@@ -102,7 +105,7 @@ def calculate_quality_params(
             params.extend(["-codec:a", "pcm_s16le"])
             logger.info("使用标准 16 位 PCM (CD 音质)")
 
-    elif output_format == "m4a":
+    elif output_format in ("m4a", "aac"):
         params.extend(["-codec:a", "aac"])
         if is_lossless:
             params.extend(["-b:a", "256k"])
@@ -116,6 +119,22 @@ def calculate_quality_params(
                 params.extend(["-b:a", "256k"])
         else:
             params.extend(["-b:a", "256k"])
+
+    elif output_format == "opus":
+        params.extend(["-codec:a", "libopus", "-vbr", "on"])
+        if is_lossless:
+            params.extend(["-b:a", "160k"])
+        elif source_bitrate and source_bitrate <= 128_000:
+            params.extend(["-b:a", "96k"])
+        else:
+            params.extend(["-b:a", "128k"])
+
+    elif output_format == "wma":
+        params.extend(["-codec:a", "wmav2"])
+        if source_bitrate and source_bitrate <= 128_000:
+            params.extend(["-b:a", "128k"])
+        else:
+            params.extend(["-b:a", "192k"])
     else:
         params.extend(["-codec:a", "copy"])
 
@@ -186,7 +205,11 @@ def convert_with_ffmpeg(
         cmd.extend(["-map_metadata", "0"])
 
         # OGG Vorbis → ID3 标签特殊处理
-        if source_info and source_info.get("codec") == "vorbis":
+        if (
+            output_format.lower() == "mp3"
+            and source_info
+            and source_info.get("codec") == "vorbis"
+        ):
             cmd.extend(["-id3v2_version", "3", "-write_id3v1", "1"])
             logger.info("检测到 OGG Vorbis，启用 ID3v2.3 + ID3v1 标签写入")
 
