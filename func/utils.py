@@ -7,7 +7,9 @@ import hashlib
 import json
 import logging
 import os
+import shutil
 import subprocess
+import sys
 from typing import Optional, Dict, Any
 
 from .config import (
@@ -21,14 +23,44 @@ logger = logging.getLogger(__name__)
 
 # ==================== ffmpeg / ffprobe ====================
 
+def get_media_tool_path(tool_name: str) -> Optional[str]:
+    """Locate ffmpeg/ffprobe from a packaged EXE or the system PATH."""
+    executable_name = tool_name + (".exe" if os.name == "nt" else "")
+
+    # PyInstaller one-file builds extract bundled binaries into ``sys._MEIPASS``.
+    bundle_dir = getattr(sys, "_MEIPASS", None)
+    if bundle_dir:
+        bundled_path = os.path.join(bundle_dir, executable_name)
+        if os.path.isfile(bundled_path):
+            return bundled_path
+
+    # Also support a portable one-folder layout with the tools beside the EXE.
+    if getattr(sys, "frozen", False):
+        adjacent_path = os.path.join(os.path.dirname(sys.executable), executable_name)
+        if os.path.isfile(adjacent_path):
+            return adjacent_path
+
+    return shutil.which(tool_name)
+
+
+def _no_window_flags() -> int:
+    """Prevent ffmpeg from opening a console window in the packaged GUI."""
+    if os.name == "nt":
+        return getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    return 0
+
 def check_ffmpeg() -> bool:
-    """检查 ffmpeg 是否可用（在 PATH 中且能正常执行）"""
+    """检查 ffmpeg 是否可用（EXE 内置或在 PATH 中）。"""
+    ffmpeg_path = get_media_tool_path("ffmpeg")
+    if not ffmpeg_path:
+        return False
     try:
         result = subprocess.run(
-            ["ffmpeg", "-version"],
+            [ffmpeg_path, "-version"],
             capture_output=True,
             text=False,
             timeout=FFMPEG_CHECK_TIMEOUT,
+            creationflags=_no_window_flags(),
         )
         return result.returncode == 0
     except (FileNotFoundError, subprocess.TimeoutExpired):
@@ -48,16 +80,24 @@ def get_audio_info(input_file: str) -> Optional[Dict[str, Any]]:
     """
     if not check_ffmpeg():
         return None
+    ffprobe_path = get_media_tool_path("ffprobe")
+    if not ffprobe_path:
+        logger.warning("未检测到 ffprobe，无法读取音频信息")
+        return None
     try:
         cmd = [
-            "ffprobe", "-v", "error",
+            ffprobe_path, "-v", "error",
             "-show_entries",
             "stream=bit_rate,sample_rate,bits_per_sample,codec_name,channels",
             "-of", "json",
             input_file,
         ]
         result = subprocess.run(
-            cmd, capture_output=True, text=False, timeout=FFPROBE_TIMEOUT,
+            cmd,
+            capture_output=True,
+            text=False,
+            timeout=FFPROBE_TIMEOUT,
+            creationflags=_no_window_flags(),
         )
         if result.returncode != 0:
             stderr = result.stderr.decode("utf-8", errors="ignore")
