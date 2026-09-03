@@ -41,12 +41,12 @@ python -m pip install -r requirements.txt
 python gui_main.py
 ```
 
-1. 点击“选择文件…”，可一次选择一个或多个 `.mflac` / `.mgg` 文件。
-2. 点击“选择目录…”，选择解密后文件的保存位置。
+1. 点击“自动查找”扫描 QQ 音乐常见下载目录，或点击“选择文件…”手动选择一个或多个文件。加密的 `.mflac` / `.mgg` 会先解密；普通的 `.flac` / `.ogg` / `.mp3` / `.wav` / `.m4a` / `.aac` / `.opus` / `.wma` 可直接转换。
+2. 点击“选择目录…”，选择处理后文件的保存位置。
 3. 选择输出格式；默认为 MP3，也可选择 FLAC、M4A/AAC、WAV、AAC、Opus、OGG Vorbis、WMA 或保持原始格式。
-4. 确保 QQ 音乐已启动并完全加载，然后点击“开始解密”。
+4. 点击“开始处理”。只有处理 `.mflac` / `.mgg` 加密文件时才要求 QQ 音乐已启动并完全加载；普通 FLAC 等文件可直接转换。
 
-界面和核心逻辑直接使用 Python/Windows 的 Unicode 路径，不通过 Shell 拼接参数，可处理中文和空格路径。转换为 MP3 或其他格式需要预先安装 ffmpeg 并将其加入 `PATH`。取消文件或目录选择不会清空之前的选择。若目标文件已存在，或多个源文件会生成同名目标，后续文件会被跳过，不会覆盖已有文件。
+自动查找只扫描用户音乐、下载目录及系统盘/程序所在盘上的 QQ 音乐常见目录，不会遍历整个磁盘；自定义下载位置仍可手动选择。界面和核心逻辑直接使用 Python/Windows 的 Unicode 路径，不通过 Shell 拼接参数，可处理中文和空格路径。转换为 MP3 或其他格式需要预先安装 ffmpeg 并将其加入 `PATH`。取消文件或目录选择不会清空之前的选择。若目标文件已存在，或多个源文件会生成同名目标，后续文件会被跳过，不会覆盖已有文件。
 
 ### 打包图形版 EXE
 
@@ -54,13 +54,18 @@ python gui_main.py
 
 ```powershell
 python -m pip install pyinstaller
-pyinstaller --noconfirm --clean --onefile --windowed --name QQMusicToolkit-GUI --add-data "hook_qq_music.js;." --collect-all frida gui_main.py
+pyinstaller --noconfirm --clean --onefile --windowed --name QQMusicToolkit-GUI `
+  --add-data "hook_qq_music.js;." `
+  --add-binary "路径\\到\\ffmpeg.exe;." `
+  --add-binary "路径\\到\\ffprobe.exe;." `
+  --collect-all frida gui_main.py
 ```
 
 生成的文件位于 `dist\QQMusicToolkit-GUI.exe`。打包时注意：
 
 - 必须使用 Windows 环境，且 Python、Frida、QQ 音乐客户端的位数应匹配（通常都为 64 位）。
 - `hook_qq_music.js` 不是 Python 模块，必须通过 `--add-data` 打入 EXE，否则运行时会提示脚本加载失败。
+- 上述命令会把 `ffmpeg.exe` 和 `ffprobe.exe` 一并放入单文件 EXE，最终用户无需另行安装 ffmpeg；请把两个占位路径替换为本机实际路径。
 - `--windowed` 会隐藏控制台；调试打包问题时可暂时去掉该参数查看底层错误。
 - 如果打包日志提示找不到 `_frida`，可追加 `--hidden-import _frida`，并确认打包环境已安装 `requirements.txt` 中的 Frida 版本。
 - GUI 未引入第三方界面库；`tkinter` 来自 Python 标准库，但某些精简 Python 发行版可能未包含 Tcl/Tk。

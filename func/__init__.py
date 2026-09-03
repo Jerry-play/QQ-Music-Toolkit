@@ -14,6 +14,7 @@ from .decrypt import run_decrypt, run_decrypt_files, decrypt_with_replace
 from .convert import (
     convert_with_ffmpeg,
     convert_single_file,
+    run_convert_files,
     convert_directory,
 )
 from .clean_lrc import delete_empty_lrc_files
@@ -34,6 +35,7 @@ __all__ = [
     "decrypt_with_replace",
     "convert_with_ffmpeg",
     "convert_single_file",
+    "run_convert_files",
     "convert_directory",
     "delete_empty_lrc_files",
     "delete_empty_directories",

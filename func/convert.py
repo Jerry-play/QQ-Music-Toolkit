@@ -5,15 +5,22 @@
 import logging
 import os
 import subprocess
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Iterable
 
 from .config import (
     CONVERT_INPUT_EXTENSIONS,
     FFMPEG_CONVERT_TIMEOUT,
     OperationResult,
+    SUPPORTED_OUTPUT_FORMATS,
 )
 from .metadata import extract_metadata, write_mp3_metadata
-from .utils import check_ffmpeg, get_audio_info, ensure_dir
+from .utils import (
+    _no_window_flags,
+    check_ffmpeg,
+    ensure_dir,
+    get_audio_info,
+    get_media_tool_path,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -196,11 +203,16 @@ def convert_with_ffmpeg(
         logger.info("下载地址: https://ffmpeg.org/download.html")
         return False
 
+    ffmpeg_path = get_media_tool_path("ffmpeg")
+    if not ffmpeg_path:
+        logger.error("无法定位 ffmpeg 可执行文件")
+        return False
+
     try:
         source_metadata = extract_metadata(input_file)
         source_info = get_audio_info(input_file)
 
-        cmd = ["ffmpeg", "-i", input_file, "-y"]
+        cmd = [ffmpeg_path, "-i", input_file, "-y"]
         cmd.extend(calculate_quality_params(source_info, output_format, input_file))
         cmd.extend(["-map_metadata", "0"])
 
@@ -221,7 +233,11 @@ def convert_with_ffmpeg(
         logger.debug("执行 ffmpeg 命令: %s", " ".join(cmd))
 
         result = subprocess.run(
-            cmd, capture_output=True, text=False, timeout=FFMPEG_CONVERT_TIMEOUT,
+            cmd,
+            capture_output=True,
+            text=False,
+            timeout=FFMPEG_CONVERT_TIMEOUT,
+            creationflags=_no_window_flags(),
         )
 
         if result.returncode == 0:
@@ -294,6 +310,110 @@ def convert_single_file(
 
 
 # ==================== 批量转换 ====================
+
+def run_convert_files(
+    input_files: Iterable[str | os.PathLike[str]],
+    output_dir: Optional[str],
+    output_format: str = "mp3",
+    replace_mode: bool = False,
+) -> OperationResult:
+    """转换明确选择的一个或多个普通音频文件，且不覆盖现有文件。"""
+    result = OperationResult()
+    output_format = output_format.lower()
+    if output_format not in SUPPORTED_OUTPUT_FORMATS:
+        message = f"不支持的输出格式: {output_format}"
+        logger.error(message)
+        result.fail_count += 1
+        result.details.append(message)
+        return result
+
+    if not check_ffmpeg():
+        message = "需要 ffmpeg 进行格式转换，但未检测到 ffmpeg"
+        logger.error(message)
+        result.fail_count += 1
+        result.details.append(message)
+        return result
+
+    if output_dir is not None:
+        try:
+            output_dir = ensure_dir(output_dir)
+        except OSError as exc:
+            message = f"无法创建或访问输出目录 {output_dir}: {exc}"
+            logger.error(message)
+            result.fail_count += 1
+            result.details.append(message)
+            return result
+
+    seen_paths = set()
+    for selected_file in input_files:
+        input_file = os.path.abspath(os.fspath(selected_file))
+        path_key = os.path.normcase(input_file)
+        if path_key in seen_paths:
+            message = f"重复选择，已跳过: {input_file}"
+            logger.warning(message)
+            result.skip_count += 1
+            result.details.append(message)
+            continue
+        seen_paths.add(path_key)
+
+        if not os.path.isfile(input_file):
+            message = f"输入文件不存在或不是文件: {input_file}"
+            logger.error(message)
+            result.fail_count += 1
+            result.details.append(message)
+            continue
+
+        input_ext = os.path.splitext(input_file)[1].lower()
+        if input_ext not in CONVERT_INPUT_EXTENSIONS:
+            message = f"不支持直接转换的文件类型，已跳过: {input_file}"
+            logger.warning(message)
+            result.skip_count += 1
+            result.details.append(message)
+            continue
+
+        if input_ext.lstrip(".") == output_format:
+            message = f"已经是 {output_format.upper()} 格式，已跳过: {input_file}"
+            logger.info(message)
+            result.skip_count += 1
+            result.details.append(message)
+            continue
+
+        target_dir = output_dir or os.path.dirname(input_file)
+        base_name = os.path.splitext(os.path.basename(input_file))[0]
+        output_file = os.path.join(target_dir, f"{base_name}.{output_format}")
+        if os.path.exists(output_file):
+            message = f"目标文件已存在，已跳过且未覆盖: {output_file}"
+            logger.warning(message)
+            result.skip_count += 1
+            result.details.append(message)
+            continue
+
+        try:
+            converted_file = convert_single_file(
+                input_file,
+                output_format=output_format,
+                output_dir=target_dir,
+                replace_mode=replace_mode,
+            )
+            if converted_file:
+                result.success_count += 1
+            else:
+                message = f"转换失败: {input_file}"
+                result.fail_count += 1
+                result.details.append(message)
+        except Exception as exc:
+            message = f"转换失败: {input_file} -> {exc}"
+            logger.error(message)
+            result.fail_count += 1
+            result.details.append(message)
+
+    logger.info(
+        "所选文件转换完成: 成功 %d 个, 跳过 %d 个, 失败 %d 个",
+        result.success_count,
+        result.skip_count,
+        result.fail_count,
+    )
+    return result
 
 def convert_directory(
     input_dir: str,
